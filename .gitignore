@@ -1,0 +1,22 @@
+# Unity tự tạo lại
+/Library/
+/Temp/
+/Logs/
+/UserSettings/
+/Build/
+/Builds/
+*.csproj
+*.sln
+*.slnx
+.vs/
+.vscode/
+.vsconfig
+.claude/
+
+# bản web đã xuất, bản sao lưu, báo cáo có thông tin cá nhân
+/Web/game/
+/Web/game.zip
+/Web/.firebase/
+/iPhone/xcode.zip
+/Backups/
+/BaoCao/

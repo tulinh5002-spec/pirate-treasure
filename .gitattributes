@@ -1,0 +1,5 @@
+* text=auto
+*.png binary
+*.ttf binary
+*.unity text merge=unityyamlmerge
+*.asset text

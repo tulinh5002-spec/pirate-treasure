@@ -1,0 +1,4 @@
+<linker>
+  <assembly fullname="Unity.RenderPipelines.Universal.Runtime" ignoreIfMissing="1"><type fullname="UnityEngine.Rendering.Universal.Light2D" preserve="all" ignoreIfMissing="1"/></assembly>
+  <assembly fullname="Unity.RenderPipelines.Universal.2D.Runtime" ignoreIfMissing="1"><type fullname="UnityEngine.Rendering.Universal.Light2D" preserve="all" ignoreIfMissing="1"/></assembly>
+</linker>
