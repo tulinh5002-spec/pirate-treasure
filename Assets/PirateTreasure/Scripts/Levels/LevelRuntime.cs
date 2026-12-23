@@ -388,7 +388,7 @@ namespace PirateTreasure
         {
             switch (type)
             {
-                case "Coin": Session.Coins++; Session.LevelCoins++; Session.AddScore(10); Audio.Play(Sfx.Coin); DamagePopup.Spawn(at + Vector2.up, "+10", new Color(1f, 0.85f, 0.3f), 0.26f); break;
+                case "Coin": Session.Coins++; Session.Profile.wallet++; Session.LevelCoins++; Session.AddScore(10); Audio.Play(Sfx.Coin); DamagePopup.Spawn(at + Vector2.up, "+10", new Color(1f, 0.85f, 0.3f), 0.26f); break;
                 case "Potion": pc.Health.Heal(30); Audio.Play(Sfx.Potion); break;
                 case "MapPiece": MapPieces++; Audio.Play(Sfx.Reward); break;
                 case "TreasureMap": TreasureMaps++; Audio.Play(Sfx.Reward); break;

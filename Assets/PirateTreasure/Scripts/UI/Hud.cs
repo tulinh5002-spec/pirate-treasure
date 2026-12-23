@@ -12,7 +12,7 @@ namespace PirateTreasure
         RectTransform hpFill, hpTrail; Text hpText; Image[] hearts;
         class Counter { public Image icon; public Text text; public string type; public float pulse = -9; public string last; }
         readonly List<Counter> counters = new List<Counter>();
-        Text questText; Image swordCd, gunCd;
+        Text questText, ammoText, potionText; GameObject potionSlot; Image swordCd, gunCd;
         RectTransform miniMap, playerDot; readonly List<RectTransform> enemyDots = new List<RectTransform>(); RectTransform gateDot;
         RectTransform bossBar; RectTransform bossFill; Text bossName;
         Text prompt; Text toast; float toastUntil;
@@ -42,9 +42,9 @@ namespace PirateTreasure
             hpTrail = UI.Img(back.transform, null, 0, new Color(1f, 0.85f, 0.4f), "Trail").rectTransform; hpTrail.Fill();
             var f = UI.Img(back.transform, null, 0, UI.Green, "Fill"); hpFill = f.rectTransform; hpFill.Fill();
             hpText = UI.Label(frame.transform, "", 24, Color.white, UI.C, UI.C, Vector2.zero, new Vector2(400, 40));
-            hearts = new Image[Session.StartLives];
+            hearts = new Image[Mathf.Max(Session.StartLives, Session.Lives)];
             for (int i = 0; i < hearts.Length; i++) hearts[i] = UI.Icon(root, "heart", UI.TL, UI.TL, new Vector2(170 + i * 54, -92), 48);
-            UI.Label(root, Session.Character.name, 24, UI.Cream, UI.TL, UI.TL, new Vector2(340, -94), new Vector2(260, 44), TextAnchor.MiddleLeft);
+            UI.Label(root, Session.Character.name, 24, UI.Cream, UI.TL, UI.TL, new Vector2(178 + hearts.Length * 54, -94), new Vector2(260, 44), TextAnchor.MiddleLeft);
         }
 
         void BuildTopRight()
@@ -74,7 +74,7 @@ namespace PirateTreasure
 
         void BuildWeapons()
         {
-            if (TouchInput.Mobile) { TouchInput.BuildButtons(root, out swordCd, out gunCd); return; }
+            if (TouchInput.Mobile) { TouchInput.BuildButtons(root, out swordCd, out gunCd); AmmoLabels(TouchInput.Potion.transform); return; }
             for (int i = 0; i < 2; i++)
             {
                 var s = UI.Img(root, "UI/slot", 12, null, "Weapon"); s.rectTransform.Place(UI.BL, UI.BL, new Vector2(24 + i * 120, 24), new Vector2(104, 104));
@@ -83,6 +83,16 @@ namespace PirateTreasure
                 UI.Label(s.transform, i == 0 ? "Z / LMB" : "C / RMB", 17, UI.Gold, UI.B, UI.B, new Vector2(0, 4), new Vector2(104, 24));
                 if (i == 0) swordCd = cd; else gunCd = cd;
             }
+            var b = UI.Img(root, "UI/slot", 12, null, "PotionSlot"); b.rectTransform.Place(UI.BL, UI.BL, new Vector2(264, 24), new Vector2(104, 104));
+            UI.Icon(b.transform, "potion", UI.C, UI.C, new Vector2(0, 8), 60); UI.Label(b.transform, "Q", 17, UI.Gold, UI.B, UI.B, new Vector2(0, 4), new Vector2(104, 24));
+            AmmoLabels(b.transform);
+        }
+
+        // số đạn trên ô súng, số thuốc mua ở cửa hàng
+        void AmmoLabels(Transform potion)
+        {
+            ammoText = UI.Label(gunCd.transform.parent, "", 24, UI.Cream, UI.TR, UI.TR, new Vector2(-6, -4), new Vector2(90, 30), TextAnchor.UpperRight);
+            potionText = UI.Label(potion, "", 26, UI.Cream, UI.TR, UI.TR, new Vector2(-8, -4), new Vector2(60, 32), TextAnchor.UpperRight); potionSlot = potion.gameObject;
         }
 
         void BuildMiniMap()
@@ -194,7 +204,9 @@ namespace PirateTreasure
                 c.icon.rectTransform.localScale = Vector3.one * (t >= 0 && t < 1 ? 1 + 0.45f * Mathf.Sin(t * Mathf.PI) : 1);
             }
             questText.text = Quests();
-            swordCd.fillAmount = 1f - p.SwordReady01; gunCd.fillAmount = p.EnemyInGunRange ? 1f - p.GunReady01 : 1f;   // ô súng tối đi khi chưa có kẻ thù trong tầm
+            swordCd.fillAmount = 1f - p.SwordReady01; ammoText.text = p.Reloading ? Loc.Get("reloading") : p.Ammo + "/" + PlayerController.Magazine; ammoText.color = p.Reloading ? UI.Gold : UI.Cream;
+            int potions = Session.Profile.bag.potion; potionText.text = "x" + potions; potionSlot.SetActive(potions > 0);
+            gunCd.fillAmount = p.Reloading ? 1f - p.Reload01 : p.EnemyInGunRange ? 1f - p.GunReady01 : 1f;   // ô súng tối đi khi chưa có kẻ thù trong tầm
             // bản đồ nhỏ
             Vector2 size = miniMap.rect.size;
             playerDot.anchoredPosition = new Vector2(p.transform.position.x / lv.Size.x * size.x, p.transform.position.y / lv.Size.y * size.y);

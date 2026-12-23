@@ -80,6 +80,84 @@
    "x": 44,
    "y": 15.5,
    "group": "boss"
+  },
+  {
+   "type": "pirate",
+   "x": 33.5,
+   "y": 16.5,
+   "group": ""
+  },
+  {
+   "type": "pirate",
+   "x": 36.5,
+   "y": 28.5,
+   "group": ""
+  },
+  {
+   "type": "skeleton",
+   "x": 33,
+   "y": 31,
+   "group": ""
+  },
+  {
+   "type": "pirate",
+   "x": 47,
+   "y": 27.5,
+   "group": ""
+  },
+  {
+   "type": "crab",
+   "x": 55.5,
+   "y": 22.5,
+   "group": ""
+  },
+  {
+   "type": "pirate",
+   "x": 51,
+   "y": 28.5,
+   "group": ""
+  },
+  {
+   "type": "skeleton",
+   "x": 62,
+   "y": 26.5,
+   "group": ""
+  },
+  {
+   "type": "crab",
+   "x": 21,
+   "y": 35.5,
+   "group": ""
+  },
+  {
+   "type": "pirate",
+   "x": 27,
+   "y": 16.2,
+   "group": ""
+  },
+  {
+   "type": "skeleton",
+   "x": 39.5,
+   "y": 14.5,
+   "group": "boss"
+  },
+  {
+   "type": "skeleton",
+   "x": 47,
+   "y": 14.2,
+   "group": "boss"
+  },
+  {
+   "type": "pirate",
+   "x": 41,
+   "y": 18.8,
+   "group": "boss"
+  },
+  {
+   "type": "pirate",
+   "x": 47.2,
+   "y": 18.8,
+   "group": "boss"
   }
  ],
  "groups": [
@@ -155,16 +233,6 @@
    "type": "Potion",
    "x": 36,
    "y": 21
-  },
-  {
-   "type": "Potion",
-   "x": 52,
-   "y": 24
-  },
-  {
-   "type": "Potion",
-   "x": 66,
-   "y": 28
   }
  ],
  "spikes": [],

@@ -89,12 +89,13 @@ namespace PirateTreasure
             Audio.PlayMusic(Music.Menu);
             UI.Background(screenRoot, "bg_menu");
             UI.Img(screenRoot, "UI/logo", 0, null, "Logo").rectTransform.Place(UI.TL, UI.TL, new Vector2(70, -40), new Vector2(720, 275));
-            string[] keys = { "continue", "new_game", "level_select", "change_captain", "history", "how_to_play", "settings", "quit" };
+            string[] keys = { "continue", "new_game", "level_select", "change_captain", "shop", "history", "how_to_play", "settings", "quit" };
             Action[] acts = {
                 () => { Session.NewRun(Mathf.Clamp(Session.Profile.unlocked, 1, Session.LevelCount)); StartLevel(Session.Level); },
                 () => ShowCharacterSelect(true),
                 ShowLevelSelect,
                 () => ShowCharacterSelect(false, 1, true),
+                () => ShowShop(ShowMainMenu),
                 () => ShowHistory(),
                 () => ShowHowTo(ShowMainMenu),
                 () => ShowSettings(ShowMainMenu),
@@ -104,8 +105,8 @@ namespace PirateTreasure
             {
                 if (keys[i] == "quit" && (TouchInput.Mobile || TouchInput.Web)) continue;   // điện thoại và trình duyệt không có nút thoát
                 if (i == 0 && Session.Profile.unlocked <= 1 && Session.Profile.bestScore[1] == 0) continue;   // chưa chơi lần nào thì ẩn Continue
-                UI.Btn(screenRoot, Loc.Get(keys[i]), i == 0 || (i == 1 && Session.Profile.unlocked <= 1), acts[i], UI.TL, UI.TL, new Vector2(150, y), new Vector2(480, 76), 32);
-                y -= 88;
+                UI.Btn(screenRoot, Loc.Get(keys[i]), i == 0 || (i == 1 && Session.Profile.unlocked <= 1), acts[i], UI.TL, UI.TL, new Vector2(150, y), new Vector2(480, 70), 30);
+                y -= 80;
             }
             // góc phải: tài khoản và kỷ lục
             var badge = UI.Panel(screenRoot, "panel_wood", UI.TR, UI.TR, new Vector2(-40, -36), new Vector2(520, 170)).transform;
@@ -271,16 +272,16 @@ namespace PirateTreasure
             {
                 string[,] rows = {
                     { "W A S D  /  ARROW KEYS", "controls_move" }, { "SHIFT", "controls_sprint" }, { "SPACE  /  X", TouchInput.Web ? "controls_push" : "controls_dodge" },
-                    { "LEFT CLICK  /  Z", "controls_sword" }, { "RIGHT CLICK  /  C", "controls_gun" }, { "E", "controls_interact" }, { "M", "controls_map" }, { "ESC  /  P", "controls_pause" } };
+                    { "LEFT CLICK  /  Z", "controls_sword" }, { "RIGHT CLICK  /  C", "controls_gun" }, { "E", "controls_interact" }, { "Q  /  R", "controls_potion" }, { "M", "controls_map" }, { "ESC  /  P", "controls_pause" } };
                 if (TouchInput.Mobile) rows = new[,] {
                     { Loc.Get("touch_stick"), "controls_move" }, { Loc.Get("touch_push"), "controls_sprint" }, { Loc.Get(TouchInput.Web ? "touch_shove" : "touch_roll"), TouchInput.Web ? "controls_push" : "controls_dodge" },
-                    { Loc.Get("touch_sword"), "controls_sword" }, { Loc.Get("touch_gun"), "controls_gun" }, { Loc.Get("touch_use"), "controls_interact" }, { Loc.Get("touch_map"), "controls_map" } };
+                    { Loc.Get("touch_sword"), "controls_sword" }, { Loc.Get("touch_gun"), "controls_gun" }, { Loc.Get("touch_use"), "controls_interact" }, { Loc.Get("touch_potion"), "controls_drink" }, { Loc.Get("touch_map"), "controls_map" } };
                 for (int i = 0; i < rows.GetLength(0); i++)
                 {
-                    float y = -i * 72;
-                    var key = UI.Img(area, "UI/panel_dark", 16, null, "Key"); key.rectTransform.Place(UI.TL, UI.TL, new Vector2(120, y), new Vector2(560, 64));
+                    float y = -i * 66;
+                    var key = UI.Img(area, "UI/panel_dark", 16, null, "Key"); key.rectTransform.Place(UI.TL, UI.TL, new Vector2(120, y), new Vector2(560, 58));
                     UI.Label(key.transform, rows[i, 0], 28, UI.Gold, UI.C, UI.C, Vector2.zero, new Vector2(540, 60));
-                    UI.Label(area, Loc.Get(rows[i, 1]), 32, UI.Ink, UI.TL, UI.TL, new Vector2(720, y), new Vector2(700, 64), TextAnchor.MiddleLeft, false, false);
+                    UI.Label(area, Loc.Get(rows[i, 1]), 32, UI.Ink, UI.TL, UI.TL, new Vector2(720, y), new Vector2(700, 58), TextAnchor.MiddleLeft, false, false);
                 }
             }
             else if (tab == 1)
@@ -456,9 +457,10 @@ namespace PirateTreasure
             });
             UI.Shade(screenRoot, new Color(0.15f, 0.02f, 0.02f, 0.65f));
             UI.Label(screenRoot, Loc.Get("you_died"), 110, UI.Red, UI.C, UI.C, new Vector2(0, 160), new Vector2(1400, 140), TextAnchor.MiddleCenter, true);
-            for (int i = 0; i < Session.StartLives; i++)
+            int slots = Mathf.Max(Session.StartLives, Session.Lives + 1);
+            for (int i = 0; i < slots; i++)
             {
-                var h = UI.Icon(screenRoot, i <= Session.Lives ? "heart" : "heart_empty", UI.C, UI.C, new Vector2(-110 + i * 110, 10), 96);
+                var h = UI.Icon(screenRoot, i <= Session.Lives ? "heart" : "heart_empty", UI.C, UI.C, new Vector2((i - (slots - 1) * 0.5f) * 110, 10), 96);
                 if (i == Session.Lives) h.gameObject.AddComponent<HeartBreak>();
             }
             UI.Label(screenRoot, Loc.Get("lives_left", Session.Lives), 40, UI.Cream, UI.C, UI.C, new Vector2(0, -110), new Vector2(900, 60));
@@ -484,9 +486,10 @@ namespace PirateTreasure
                 UI.Label(card.transform, l[i], total ? 34 : 30, UI.Ink, UI.TL, UI.TL, new Vector2(40, -22 - i * 52), new Vector2(420, 50), TextAnchor.MiddleLeft, false, false);
                 UI.Label(card.transform, v[i], total ? 38 : 30, total ? new Color32(150, 40, 30, 255) : (Color32)UI.Ink, UI.TR, UI.TR, new Vector2(-40, -22 - i * 52), new Vector2(260, 50), TextAnchor.MiddleRight, false, false);
             }
-            UI.Btn(p, Loc.Get("main_menu"), false, ToMainMenu, UI.B, UI.B, new Vector2(-280, 40), new Vector2(250, 80), 26);
-            UI.Btn(p, Loc.Get("replay"), false, RestartLevel, UI.B, UI.B, new Vector2(0, 40), new Vector2(250, 80), 28);
-            UI.Btn(p, Loc.Get("next_level"), true, NextLevel, UI.B, UI.B, new Vector2(280, 40), new Vector2(250, 80), 26);
+            UI.Btn(p, Loc.Get("main_menu"), false, ToMainMenu, UI.B, UI.B, new Vector2(-318, 40), new Vector2(200, 80), 22);
+            UI.Btn(p, Loc.Get("shop"), false, () => ShowShop(() => ShowLevelClear(stars)), UI.B, UI.B, new Vector2(-106, 40), new Vector2(200, 80), 24);
+            UI.Btn(p, Loc.Get("replay"), false, RestartLevel, UI.B, UI.B, new Vector2(106, 40), new Vector2(200, 80), 24);
+            UI.Btn(p, Loc.Get("next_level"), true, NextLevel, UI.B, UI.B, new Vector2(318, 40), new Vector2(200, 80), 22);
         }
 
         // ================= GAME OVER =================

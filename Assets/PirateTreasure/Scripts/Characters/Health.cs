@@ -17,6 +17,7 @@ namespace PirateTreasure
         public event Action<int> Damaged;
         public event Action Died;
 
+        public float damageTaken = 1f;   // áo giáp: nhận ít sát thương hơn
         float invulnUntil;
         SpriteRenderer[] renderers;
         Color[] baseColors;
@@ -35,6 +36,7 @@ namespace PirateTreasure
         public bool TakeDamage(int amount)
         {
             if (Dead || Invulnerable || amount <= 0) return false;
+            amount = Mathf.Max(1, Mathf.RoundToInt(amount * damageTaken));
             Hp = Mathf.Max(0, Hp - amount);
             invulnUntil = Time.time + invulnAfterHit;
             Flash(new Color(1f, 0.3f, 0.3f), 0.15f);

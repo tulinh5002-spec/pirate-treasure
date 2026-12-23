@@ -128,6 +128,7 @@ namespace PirateTreasure
         {
             SaveUnfinished();
             UnloadLevel();
+            Session.Equip();
             Session.Level = lv; recorded = false;
             level = LevelRuntime.Build(lv, world);
             if (level == null) { ShowMainMenu(); return; }
@@ -200,7 +201,7 @@ namespace PirateTreasure
         public void NextLevel()
         {
             Session.Level = Mathf.Min(Session.LevelCount, Session.Level + 1);
-            Session.BeginLevel();
+            Session.BeginLevel(); Session.Gear = new Bag();   // đồ chỉ dùng cho một màn
             StartLevel(Session.Level);
         }
 

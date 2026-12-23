@@ -7,7 +7,8 @@ Game hành động phiêu lưu 2D góc nhìn từ trên xuống, làm bằng Uni
 ## Nội dung
 - 4 màn chơi: Đảo Hoang, Hang Bí Mật, Pháo Đài Cướp Biển, Đảo Đầu Lâu
 - 3 thuyền trưởng để chọn, 5 loại kẻ thù, trong đó có 2 boss
-- Chém kiếm, bắn súng, lăn né, ẩn thân trong cây, bản đồ lớn
+- Chém kiếm, bắn súng (băng 6 viên), lăn né, ẩn thân trong cây, bản đồ lớn
+- Cửa hàng mua thuốc và trang bị bằng vàng nhặt được
 - Giao diện tiếng Anh và tiếng Việt, lưu tiến độ, lịch sử chơi, bản web có điều khiển cảm ứng
 
 ## Mở dự án
@@ -22,6 +23,7 @@ Game hành động phiêu lưu 2D góc nhìn từ trên xuống, làm bằng Uni
 | Chém / bắn | Chuột trái hoặc Z / chuột phải hoặc C |
 | Lăn né (bản web: đẩy lùi kẻ địch) | Space hoặc X |
 | Nói chuyện, mở cổng, mở rương | E |
+| Uống thuốc / nạp đạn | Q / R |
 | Bản đồ lớn / tạm dừng | M / Esc |
 
 ## Cấu trúc

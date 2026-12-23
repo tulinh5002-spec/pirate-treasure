@@ -26,8 +26,14 @@ namespace PirateTreasure
         public int[] bestScore = new int[5];
         public int[] stars = new int[5];
         public bool finished;
+        public int wallet = 20;         // vàng để dành mua đồ, tặng sẵn 20
+        public Bag bag = new Bag();     // đồ đã mua, chưa dùng
         public List<PlayRecord> history = new List<PlayRecord>();   // mới nhất ở đầu
     }
+
+    // Đồ mua ở cửa hàng. Trong Profile là đồ đang để dành, trong Session.Gear là đồ đang dùng ở màn hiện tại.
+    [Serializable]
+    public class Bag { public int potion, sword, gun, armor, boots, life; }
 
     // một lần chơi một màn, dùng cho trang Lịch sử chơi
     [Serializable]
@@ -84,9 +90,28 @@ namespace PirateTreasure
         public static float LevelTime;
         public static CharacterDef Character => Characters[Mathf.Clamp(Profile.character, 0, Characters.Length - 1)];
 
+        // ---------- đồ trang bị cho màn đang chơi ----------
+        public static Bag Gear = new Bag();
+        public const float GearDamage = 1.3f, GearArmor = 0.7f, GearSpeed = 1.15f;
+        public static int SwordDamage => Mathf.RoundToInt(Character.sword * (Gear.sword > 0 ? GearDamage : 1f));
+        public static int GunDamage => Mathf.RoundToInt(Character.gun * (Gear.gun > 0 ? GearDamage : 1f));
+        public static float MoveSpeed => Character.speed * (Gear.boots > 0 ? GearSpeed : 1f);
+
+        // vào màn: mặc hết đồ đang để dành (thuốc thì vẫn nằm trong túi, uống lúc nào tùy ý)
+        public static void Equip()
+        {
+            var b = Profile.bag; if (b.sword + b.gun + b.armor + b.boots + b.life == 0) return;
+            if (b.sword > 0) { Gear.sword = 1; b.sword = 0; }
+            if (b.gun > 0) { Gear.gun = 1; b.gun = 0; }
+            if (b.armor > 0) { Gear.armor = 1; b.armor = 0; }
+            if (b.boots > 0) { Gear.boots = 1; b.boots = 0; }
+            if (b.life > 0) { if (Gear.life == 0) Lives++; Gear.life = 1; b.life = 0; }
+            SaveProfile();
+        }
+
         public static void NewRun(int level)
         {
-            Level = level; Score = 0; Coins = 0; Lives = StartLives; Kills = 0; PlayTime = 0;
+            Level = level; Score = 0; Coins = 0; Lives = StartLives; Kills = 0; PlayTime = 0; Gear = new Bag();
             BeginLevel();
         }
 
@@ -98,7 +123,7 @@ namespace PirateTreasure
 
         public static void RestartLevel()
         {
-            Score = LevelStartScore; Coins = LevelStartCoins; Kills = LevelStartKills; Lives = StartLives;
+            Score = LevelStartScore; Coins = LevelStartCoins; Kills = LevelStartKills; Lives = StartLives + Gear.life;   // chơi lại màn thì vẫn giữ đồ đang mặc
             BeginLevel();
         }
 
@@ -124,6 +149,7 @@ namespace PirateTreasure
             Profile = new Profile();
             string s = PlayerPrefs.GetString(ProfileKey, "");
             if (!string.IsNullOrEmpty(s)) { try { JsonUtility.FromJsonOverwrite(s, Profile); } catch { } }
+            if (Profile.bag == null) Profile.bag = new Bag();
             if (Profile.history == null) Profile.history = new List<PlayRecord>();
             if (Profile.bestScore == null || Profile.bestScore.Length < 5) Profile.bestScore = new int[5];
             if (Profile.stars == null || Profile.stars.Length < 5) Profile.stars = new int[5];

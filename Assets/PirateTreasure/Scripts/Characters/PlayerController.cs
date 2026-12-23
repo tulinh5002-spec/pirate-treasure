@@ -19,6 +19,14 @@ namespace PirateTreasure
 
         Rigidbody2D rb;
         Vector2 move, facing = Vector2.down;
+        // ---------- băng đạn ----------
+        public const int Magazine = 6;
+        const float ReloadTime = 2f;
+        public int Ammo { get; private set; } = Magazine;
+        public bool Reloading { get; private set; }
+        public float Reload01 => Reloading ? Mathf.Clamp01(1f - (reloadUntil - Time.time) / ReloadTime) : 1f;
+        float reloadUntil, nextPotion;
+
         float nextRoll, nextSlash, nextShot, lastSlash, lockMoveUntil, revealUntil;
         int combo;
         Enemy aimTarget; float aimUntil;   // kẻ thù đang bị ngắm: vẫn quay mặt về phía nó khi vừa chạy vừa bắn
@@ -37,7 +45,7 @@ namespace PirateTreasure
             var col = gameObject.AddComponent<CircleCollider2D>(); col.radius = 0.28f; col.offset = new Vector2(0, 0.18f);
             var bodyGo = new GameObject("Body"); bodyGo.transform.SetParent(transform, false);
             Body = bodyGo.AddComponent<CharacterSprite>(); Body.Init(def.id);
-            Health = gameObject.AddComponent<Health>(); Health.Init(100, Team.Player); Health.invulnAfterHit = 0.6f;
+            Health = gameObject.AddComponent<Health>(); Health.Init(100, Team.Player); Health.damageTaken = Session.Gear.armor > 0 ? Session.GearArmor : 1f; Health.invulnAfterHit = 0.6f;
             Health.Damaged += d => { Session.AddScore(-10); Audio.Play(Sfx.Hurt); CameraFollow.Shake(0.06f, 0.12f); };
             Health.Died += () => { rb.linearVelocity = Vector2.zero; Body.PlayOnce(Anim.Hurt, 8f, null, true); Audio.Play(Sfx.Die); GameRoot.Instance.PlayerDied(false); };
         }
@@ -48,6 +56,7 @@ namespace PirateTreasure
         {
             StopAllCoroutines(); Rolling = false; frozen = false; Falling = false; Body.transform.localScale = Vector3.one;
             transform.position = pos; rb.position = pos; rb.linearVelocity = Vector2.zero;
+            Ammo = Magazine; Reloading = false;
             Health.Revive(); Health.SetInvulnerable(1.5f); Health.Blink(new Color(1, 1, 1, 0.35f), 1.5f, 0.1f);
             Body.Stop();
         }
@@ -106,6 +115,10 @@ namespace PirateTreasure
             if (slash && !Rolling && Time.time >= nextSlash) Slash();
             else if (shoot && !Rolling && Time.time >= nextShot) Shoot(mouse != null && mouse.rightButton.wasPressedThisFrame);
 
+            if (Reloading && Time.time >= reloadUntil) { Reloading = false; Ammo = Magazine; Audio.Play(Sfx.Checkpoint); }
+            if (Down(Key.R)) Reload();
+            if (Down(Key.Q) || TouchInput.Take(TouchInput.Potion)) DrinkPotion();
+
             // tương tác
             Focus = FindInteractable();
             if ((Down(Key.E) || TouchInput.Take(TouchInput.Use)) && Focus != null) Focus.Interact(this);
@@ -115,7 +128,7 @@ namespace PirateTreasure
         {
             if (rb == null || Rolling) return;
             if (frozen || Falling || Health.Dead || GameRoot.Instance == null || !GameRoot.Instance.Playing) { rb.linearVelocity = Vector2.zero; return; }
-            float speed = Def.speed * (sprint ? SprintMul : 1f);
+            float speed = Session.MoveSpeed * (sprint ? SprintMul : 1f);
             if (Time.time < lockMoveUntil) speed *= 0.25f;   // chậm lại khi đang chém/bắn
             rb.linearVelocity = move * speed;
         }
@@ -168,7 +181,7 @@ namespace PirateTreasure
             if (aim.sqrMagnitude > 0.0001f) { facing = aim.normalized; Body.SetDirection(facing); }
             Body.PlayOnce(Anim.Slash, combo == 3 ? 20f : 24f);
             Audio.Play(Sfx.Slash);
-            StartCoroutine(SlashHit(facing, combo == 3 ? Mathf.RoundToInt(Def.sword * 1.5f) : Def.sword));
+            StartCoroutine(SlashHit(facing, combo == 3 ? Mathf.RoundToInt(Session.SwordDamage * 1.5f) : Session.SwordDamage));
         }
 
         IEnumerator SlashHit(Vector2 dir, int dmg)
@@ -189,8 +202,24 @@ namespace PirateTreasure
         // súng chỉ bắn được khi có kẻ thù trong tầm và không bị tường che
         public bool EnemyInGunRange => LevelRuntime.Current != null && LevelRuntime.Current.NearestEnemy(transform.position, GunRange) != null;
 
+        void Reload()
+        {
+            if (Reloading || Ammo >= Magazine) return;
+            Reloading = true; reloadUntil = Time.time + ReloadTime; Audio.Play(Sfx.Door);
+        }
+
+        // uống thuốc mua ở cửa hàng
+        void DrinkPotion()
+        {
+            var bag = Session.Profile.bag;
+            if (bag.potion <= 0 || Health.Hp >= Health.Max || Time.time < nextPotion) { Audio.Play(Sfx.Locked); return; }
+            nextPotion = Time.time + 1f; bag.potion--; Session.SaveProfile();
+            Health.Heal(50); Audio.Play(Sfx.Potion);
+        }
+
         void Shoot(bool useMouse)
         {
+            if (Reloading) { nextShot = Time.time + 0.3f; return; }   // đang nạp đạn
             var lv = LevelRuntime.Current; Vector2 dir = facing, chest = (Vector2)transform.position + Vector2.up * 0.6f;
             Enemy target;
             if (useMouse && Mouse.current != null && Camera.main != null)
@@ -213,7 +242,8 @@ namespace PirateTreasure
             dir.Normalize(); facing = dir; Body.SetDirection(dir);
             Body.PlayOnce(Anim.Shoot, 40f);
             Audio.Play(Sfx.Gun);
-            Bullet.Fire(chest + dir * 0.5f, dir, 12f, Def.gun, Team.Player, GunRange + 1.5f, target.Health);
+            Bullet.Fire(chest + dir * 0.5f, dir, 12f, Session.GunDamage, Team.Player, GunRange + 1.5f, target.Health);
+            if (--Ammo <= 0) Reload();   // hết băng thì tự nạp
         }
 
         Interactable FindInteractable()

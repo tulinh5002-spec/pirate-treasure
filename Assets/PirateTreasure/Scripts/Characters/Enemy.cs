@@ -28,7 +28,7 @@ namespace PirateTreasure
             {"skeleton",  new EnemyDef{ type="skeleton", sheet="enemy_skeleton", name="Skeleton", hp=60, damage=15, score=30, patrolSpeed=0.7f, chaseSpeed=1.3f, detect=4.5f, attackRange=0.85f, cooldown=1.2f }},
             {"crab",      new EnemyDef{ type="crab", sheet="enemy_crab", name="Crab Monster", hp=50, damage=20, score=40, patrolSpeed=1.6f, chaseSpeed=3.6f, detect=3.5f, attackRange=0.6f, cooldown=0.8f, contact=true, patrolRadius=1.5f, leash=5f }},
             {"commander", new EnemyDef{ type="commander", sheet="miniboss_commander", name="Fort Commander", hp=200, damage=30, score=200, patrolSpeed=1.0f, chaseSpeed=2.0f, detect=8f, attackRange=1.0f, cooldown=1.1f, scale=1.3f, patrolRadius=1f, leash=20f }},
-            {"captain",   new EnemyDef{ type="captain", sheet="boss_captain", name="Captain Redbeard", hp=300, damage=35, score=500, patrolSpeed=1.3f, chaseSpeed=2.2f, detect=8f, attackRange=1.05f, cooldown=1.0f, scale=1.45f, patrolRadius=4f, leash=30f }},
+            {"captain",   new EnemyDef{ type="captain", sheet="boss_captain", name="Captain Redbeard", hp=500, damage=35, score=500, patrolSpeed=1.3f, chaseSpeed=2.5f, detect=8f, attackRange=1.05f, cooldown=1.0f, scale=1.45f, patrolRadius=4f, leash=30f }},
         };
     }
 
@@ -150,11 +150,12 @@ namespace PirateTreasure
                     if (Def.type == "captain") { if (BossActions(d)) return; }
                     if (Def.type == "commander" && Time.time > nextDash && d > 2f && d < 7f) { StartCoroutine(Dash()); return; }
                     if (d <= Def.attackRange + 0.15f) { state = State.Attack; break; }
-                    Follow(Player.transform.position, Phase2 ? 3.0f : Def.chaseSpeed);
+                    Follow(Player.transform.position, Phase2 ? 3.3f : Def.chaseSpeed);
                     if (Def.contact && d < 0.7f) Player.Health.TakeDamage(Def.damage);
                     break;
                 case State.Attack:
                     if (!Sees) { state = State.Return; nextPath = 0; break; }
+                    if (Def.type == "captain" && BossActions(d)) return;   // bị áp sát vẫn gọi lính được
                     body.SetDirection(Player.transform.position - transform.position);
                     if (d > Def.attackRange + 0.5f) { state = State.Chase; break; }
                     if (Time.time >= nextAttack) StartCoroutine(Attack());
@@ -292,15 +293,16 @@ namespace PirateTreasure
         // Boss: giai đoạn 2 bắn loạt đạn và gọi tiếp viện
         bool BossActions(float d)
         {
-            if (!Phase2) return false;
-            if (Time.time > nextSummon) { nextSummon = Time.time + 12f; LevelRuntime.Current.SummonPirates(transform.position, 2, 4); }
+            // giai đoạn 1 thỉnh thoảng bắn một viên; giai đoạn 2 bắn loạt 3 viên và gọi lính; còn 1/4 máu thì bắn 5 viên, nhanh hơn
+            if (Phase2 && Time.time > nextSummon) { nextSummon = Time.time + 9f; LevelRuntime.Current.SummonPirates(transform.position, 3, 6); }
             if (Time.time > nextVolley && d > 1.6f && d < 9f && LevelRuntime.Current.Visible(Feet, Player.transform.position)) { StartCoroutine(Volley()); return true; }
             return false;
         }
 
         IEnumerator Volley()
         {
-            acting = true; nextVolley = Time.time + 1.6f; rb.linearVelocity = Vector2.zero;
+            bool rage = Health.Hp <= Health.Max / 4; int side = rage ? 2 : Phase2 ? 1 : 0;
+            acting = true; nextVolley = Time.time + (rage ? 1.2f : Phase2 ? 1.6f : 3.5f); rb.linearVelocity = Vector2.zero;
             Vector2 dir = ((Vector2)Player.transform.position - Feet).normalized;
             body.SetDirection(dir);
             Health.Blink(new Color(1f, 0.4f, 0.4f), 0.3f);
@@ -309,7 +311,7 @@ namespace PirateTreasure
             body.PlayOnce(Anim.Shoot, 40f);
             Audio.Play(Sfx.Gun);
             Vector2 from = Feet + Vector2.up * 0.9f;
-            for (int i = -1; i <= 1; i++)
+            for (int i = -side; i <= side; i++)
                 Bullet.Fire(from + dir * 0.6f, Quaternion.Euler(0, 0, 15f * i) * dir, 7f, EnemyDef.Hit(22), Team.Enemy, 12f);
             yield return new WaitForSeconds(0.3f);
             acting = false;

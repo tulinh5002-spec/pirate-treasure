@@ -20,7 +20,7 @@ namespace PirateTreasure
         }
 
         public static TouchStick Stick;
-        public static TouchButton Sword, Gun, Roll, Use;
+        public static TouchButton Sword, Gun, Roll, Use, Potion;
 
         public static Vector2 Move => Stick != null ? Stick.Value : Vector2.zero;
         public static bool Sprint => Stick != null && Stick.Raw > 0.92f;
@@ -31,7 +31,7 @@ namespace PirateTreasure
         public static void Clear()
         {
             if (Stick != null) Stick.Release();
-            foreach (var b in new[] { Sword, Gun, Roll, Use }) if (b != null) b.Release();
+            foreach (var b in new[] { Sword, Gun, Roll, Use, Potion }) if (b != null) b.Release();
         }
 
         // chừa tai thỏ và thanh vuốt của iPhone
@@ -59,6 +59,7 @@ namespace PirateTreasure
             Gun = Make(root, "pistol", null, new Vector2(-260, 36), 168, out gunCd);
             Roll = Make(root, null, Loc.Get(Web ? "push" : "roll"), new Vector2(-52, 262), 150, out _);
             Use = Make(root, null, Loc.Get("use"), new Vector2(-226, 230), 168, out _); Use.gameObject.SetActive(false);
+            Potion = Make(root, "potion", null, new Vector2(-452, 36), 140, out var pcd); pcd.enabled = false;
         }
 
         public static void ShowUse(bool on) { if (Use != null && Use.gameObject.activeSelf != on) { Use.gameObject.SetActive(on); Use.Release(); } }
