@@ -31,7 +31,6 @@ namespace PirateTreasure
         public bool hasNpc; public NpcDef npc;
         public bool hasGate; public GateDef gate;
         public bool hasChest; public P2 chest;
-        public bool hasShip; public RectDef ship;
         public TreeDef[] trees;
         public FxDef[] fx;   // hiệu ứng động trên map: lửa, đuốc, pha lê, nước lấp lánh, tàn lửa
 

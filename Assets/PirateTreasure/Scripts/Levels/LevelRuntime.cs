@@ -80,12 +80,6 @@ namespace PirateTreasure
             }
             if (d.hasGate) Make("Gate", d.W(d.gate.x, d.gate.y)).gameObject.AddComponent<Gate>().Init(d.gate);
             if (d.hasChest) Make("Chest", d.W(d.chest.x, d.chest.y)).gameObject.AddComponent<Chest>().Init();
-            if (d.hasShip)
-            {
-                var r = d.ship; var t = Make("ShipExit", d.W(r.x + r.w / 2, r.y + r.h / 2));
-                var bl = d.W(r.x, r.y + r.h);   // góc dưới-trái
-                t.gameObject.AddComponent<ShipExit>().area = new Rect(bl.x - 1f, bl.y - 1f, r.w + 2f, r.h + 2f);
-            }
 
             // nhóm kẻ thù
             var groupById = new Dictionary<string, EnemyGroup>();

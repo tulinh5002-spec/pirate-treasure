@@ -159,22 +159,4 @@ namespace PirateTreasure
             pc.Fall();
         }
     }
-
-    // Con tàu cuối game: có kho báu thì lên tàu để thắng
-    public class ShipExit : MonoBehaviour
-    {
-        // Vùng lên tàu (toạ độ thế giới). Kiểm tra trực tiếp vị trí người chơi mỗi khung hình,
-        // không phụ thuộc sự kiện va chạm vật lý (trước đây có lúc không nhận).
-        public Rect area;
-        float nextToast; bool done;
-        void Update()
-        {
-            var lv = LevelRuntime.Current;
-            if (done || lv == null || lv.Player == null || GameRoot.Instance.State != GameState.Playing) return;
-            if (lv.Player.Health.Dead || lv.Player.Falling) return;
-            if (!area.Contains((Vector2)lv.Player.transform.position)) return;
-            if (lv.HasTreasure) { done = true; GameRoot.Instance.Victory(); }
-            else if (lv.BossDefeated && Time.time > nextToast) { nextToast = Time.time + 4f; GameRoot.Instance.Toast(Loc.Get("need_treasure")); }
-        }
-    }
 }
