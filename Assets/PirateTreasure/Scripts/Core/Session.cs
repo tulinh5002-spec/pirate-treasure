@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 using UnityEngine;
@@ -25,6 +26,16 @@ namespace PirateTreasure
         public int[] bestScore = new int[5];
         public int[] stars = new int[5];
         public bool finished;
+        public List<PlayRecord> history = new List<PlayRecord>();   // mới nhất ở đầu
+    }
+
+    // một lần chơi một màn, dùng cho trang Lịch sử chơi
+    [Serializable]
+    public class PlayRecord
+    {
+        public string date;      // yyyy-MM-dd HH:mm
+        public int level, character, score, coins, kills, stars, seconds;
+        public string result;    // win, lose, quit
     }
 
     public class CharacterDef
@@ -113,6 +124,7 @@ namespace PirateTreasure
             Profile = new Profile();
             string s = PlayerPrefs.GetString(ProfileKey, "");
             if (!string.IsNullOrEmpty(s)) { try { JsonUtility.FromJsonOverwrite(s, Profile); } catch { } }
+            if (Profile.history == null) Profile.history = new List<PlayRecord>();
             if (Profile.bestScore == null || Profile.bestScore.Length < 5) Profile.bestScore = new int[5];
             if (Profile.stars == null || Profile.stars.Length < 5) Profile.stars = new int[5];
         }
@@ -121,6 +133,20 @@ namespace PirateTreasure
         {
             PlayerPrefs.SetString(ProfileKey, JsonUtility.ToJson(Profile));
             PlayerPrefs.Save();
+        }
+
+        const int MaxHistory = 50;
+
+        // ghi lại lượt chơi màn hiện tại (điểm, xu, quái chỉ tính trong màn)
+        public static void AddHistory(string result, int stars)
+        {
+            Profile.history.Insert(0, new PlayRecord
+            {
+                date = DateTime.Now.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture), level = Level, character = Profile.character, result = result, stars = stars,
+                score = Mathf.Max(0, Score - LevelStartScore), coins = LevelCoins, kills = LevelKills, seconds = Mathf.RoundToInt(LevelTime)
+            });
+            if (Profile.history.Count > MaxHistory) Profile.history.RemoveRange(MaxHistory, Profile.history.Count - MaxHistory);
+            SaveProfile();
         }
 
         // ---------- tài khoản (lưu trên máy, mật khẩu được băm) ----------

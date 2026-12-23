@@ -24,7 +24,7 @@ namespace PirateTreasure
         Enemy aimTarget; float aimUntil;   // kẻ thù đang bị ngắm: vẫn quay mặt về phía nó khi vừa chạy vừa bắn
         bool frozen, sprint;
 
-        const float SprintMul = 1.6f, RollSpeed = 9f, RollTime = 0.28f, RollCooldown = 0.8f, RevealTime = 1.5f, AimTime = 1.5f, AimRange = 10f, PushRange = 2.2f, PushCooldown = 1.2f;
+        const float SprintMul = 1.6f, RollSpeed = 9f, RollTime = 0.28f, RollCooldown = 0.8f, RevealTime = 1.5f, AimTime = 1.5f, GunRange = 4.5f, PushRange = 2.2f, PushCooldown = 1.2f;
 
         public void Init(CharacterDef def)
         {
@@ -185,33 +185,35 @@ namespace PirateTreasure
             if (hit) { Audio.Play(Sfx.Hit); CameraFollow.Shake(0.04f, 0.08f); }
         }
 
-        bool Aiming => Time.time < aimUntil && aimTarget != null && !aimTarget.Health.Dead && Vector2.Distance(aimTarget.transform.position, transform.position) < AimRange;
+        bool Aiming => Time.time < aimUntil && aimTarget != null && !aimTarget.Health.Dead && Vector2.Distance(aimTarget.transform.position, transform.position) < GunRange;
+        // súng chỉ bắn được khi có kẻ thù trong tầm và không bị tường che
+        public bool EnemyInGunRange => LevelRuntime.Current != null && LevelRuntime.Current.NearestEnemy(transform.position, GunRange) != null;
 
         void Shoot(bool useMouse)
         {
-            revealUntil = Time.time + RevealTime; Hidden = false;
-            nextShot = Time.time + Def.gunCooldown;
             var lv = LevelRuntime.Current; Vector2 dir = facing, chest = (Vector2)transform.position + Vector2.up * 0.6f;
             Enemy target;
             if (useMouse && Mouse.current != null && Camera.main != null)
             {
                 Vector3 m = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
                 dir = (Vector2)m - chest;
-                target = lv.NearestEnemy(transform.position, AimRange, dir, 0.94f);   // kẻ thù nằm trong hướng con trỏ chuột
+                target = lv.NearestEnemy(transform.position, GunRange, dir, 0.7f) ?? lv.NearestEnemy(transform.position, GunRange);   // ưu tiên kẻ thù phía con trỏ chuột
             }
             else
             {
                 // giữ mục tiêu cũ; chưa có thì lấy kẻ thù phía trước, rồi tới kẻ thù gần nhất phía sau
                 target = Aiming && lv.Visible(transform.position, aimTarget.transform.position) ? aimTarget
-                    : lv.NearestEnemy(transform.position, 8f, facing) ?? lv.NearestEnemy(transform.position, 8f);
+                    : lv.NearestEnemy(transform.position, GunRange, facing) ?? lv.NearestEnemy(transform.position, GunRange);
             }
+            if (target == null) { nextShot = Time.time + 0.4f; Audio.Play(Sfx.Locked); return; }   // chưa có ai trong tầm
+            revealUntil = Time.time + RevealTime; Hidden = false; nextShot = Time.time + Def.gunCooldown;
             aimTarget = target; aimUntil = Time.time + AimTime;
-            if (target != null) dir = (Vector2)target.transform.position + Vector2.up * 0.5f - chest;
+            dir = (Vector2)target.transform.position + Vector2.up * 0.5f - chest;
             if (dir.sqrMagnitude < 0.0001f) dir = facing;
             dir.Normalize(); facing = dir; Body.SetDirection(dir);
             Body.PlayOnce(Anim.Shoot, 40f);
             Audio.Play(Sfx.Gun);
-            Bullet.Fire(chest + dir * 0.5f, dir, 12f, Def.gun, Team.Player, AimRange, target != null ? target.Health : null);
+            Bullet.Fire(chest + dir * 0.5f, dir, 12f, Def.gun, Team.Player, GunRange + 1.5f, target.Health);
         }
 
         Interactable FindInteractable()

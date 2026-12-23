@@ -24,11 +24,11 @@ namespace PirateTreasure
 
         public static readonly Dictionary<string, EnemyDef> All = new Dictionary<string, EnemyDef>
         {
-            {"pirate",    new EnemyDef{ type="pirate", sheet="enemy_pirate", name="Pirate", hp=40, damage=10, score=20, patrolSpeed=1.2f, chaseSpeed=2.2f, detect=5f, attackRange=0.85f, cooldown=1.0f }},
+            {"pirate",    new EnemyDef{ type="pirate", sheet="enemy_pirate", name="Pirate", hp=40, damage=15, score=20, patrolSpeed=1.2f, chaseSpeed=2.2f, detect=5f, attackRange=0.85f, cooldown=1.0f }},
             {"skeleton",  new EnemyDef{ type="skeleton", sheet="enemy_skeleton", name="Skeleton", hp=60, damage=15, score=30, patrolSpeed=0.7f, chaseSpeed=1.3f, detect=4.5f, attackRange=0.85f, cooldown=1.2f }},
             {"crab",      new EnemyDef{ type="crab", sheet="enemy_crab", name="Crab Monster", hp=50, damage=20, score=40, patrolSpeed=1.6f, chaseSpeed=3.6f, detect=3.5f, attackRange=0.6f, cooldown=0.8f, contact=true, patrolRadius=1.5f, leash=5f }},
-            {"commander", new EnemyDef{ type="commander", sheet="miniboss_commander", name="Fort Commander", hp=200, damage=20, score=200, patrolSpeed=1.0f, chaseSpeed=2.0f, detect=8f, attackRange=1.0f, cooldown=1.1f, scale=1.3f, patrolRadius=1f, leash=20f }},
-            {"captain",   new EnemyDef{ type="captain", sheet="boss_captain", name="Captain Redbeard", hp=300, damage=25, score=500, patrolSpeed=1.3f, chaseSpeed=2.2f, detect=8f, attackRange=1.05f, cooldown=1.0f, scale=1.45f, patrolRadius=4f, leash=30f }},
+            {"commander", new EnemyDef{ type="commander", sheet="miniboss_commander", name="Fort Commander", hp=200, damage=30, score=200, patrolSpeed=1.0f, chaseSpeed=2.0f, detect=8f, attackRange=1.0f, cooldown=1.1f, scale=1.3f, patrolRadius=1f, leash=20f }},
+            {"captain",   new EnemyDef{ type="captain", sheet="boss_captain", name="Captain Redbeard", hp=300, damage=35, score=500, patrolSpeed=1.3f, chaseSpeed=2.2f, detect=8f, attackRange=1.05f, cooldown=1.0f, scale=1.45f, patrolRadius=4f, leash=30f }},
         };
     }
 
@@ -310,7 +310,7 @@ namespace PirateTreasure
             Audio.Play(Sfx.Gun);
             Vector2 from = Feet + Vector2.up * 0.9f;
             for (int i = -1; i <= 1; i++)
-                Bullet.Fire(from + dir * 0.6f, Quaternion.Euler(0, 0, 15f * i) * dir, 7f, EnemyDef.Hit(15), Team.Enemy, 12f);
+                Bullet.Fire(from + dir * 0.6f, Quaternion.Euler(0, 0, 15f * i) * dir, 7f, EnemyDef.Hit(22), Team.Enemy, 12f);
             yield return new WaitForSeconds(0.3f);
             acting = false;
         }

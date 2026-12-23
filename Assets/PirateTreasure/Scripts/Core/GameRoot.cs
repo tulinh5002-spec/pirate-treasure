@@ -126,8 +126,9 @@ namespace PirateTreasure
         // ---------- màn chơi ----------
         public void StartLevel(int lv)
         {
+            SaveUnfinished();
             UnloadLevel();
-            Session.Level = lv;
+            Session.Level = lv; recorded = false;
             level = LevelRuntime.Build(lv, world);
             if (level == null) { ShowMainMenu(); return; }
             follow.target = level.Player.transform; follow.mapSize = level.Size; follow.Snap();
@@ -136,6 +137,11 @@ namespace PirateTreasure
             Audio.PlayMusic(lv == 1 ? Music.Island : lv == 2 ? Music.Cave : lv == 3 ? Music.Fort : Music.Skull);
             ShowIntro();
         }
+
+        bool recorded = true;   // lượt chơi hiện tại đã ghi vào lịch sử chưa
+        void Record(string result, int stars) { if (recorded) return; recorded = true; Session.AddHistory(result, stars); }
+        // thoát hoặc chơi lại giữa chừng thì ghi là bỏ dở
+        void SaveUnfinished() { if (level != null && Session.LevelTime > 1f) Record("quit", 0); recorded = true; }
 
         public void UnloadLevel()
         {
@@ -186,7 +192,7 @@ namespace PirateTreasure
             p.stars[lv] = Mathf.Max(p.stars[lv], stars);
             p.bestScore[lv] = Mathf.Max(p.bestScore[lv], Session.Score);
             p.highScore = Mathf.Max(p.highScore, Session.Score);
-            Session.SaveProfile();
+            Record("win", stars); Session.SaveProfile();
             Audio.Play(Sfx.LevelClear);
             StartCoroutine(After(1.2f, () => ShowLevelClear(stars)));
         }
@@ -210,7 +216,7 @@ namespace PirateTreasure
             p.highScore = Mathf.Max(p.highScore, Session.Score); p.finished = true;
             int stars = Session.LivesLostThisLevel == 0 ? 3 : Session.LivesLostThisLevel == 1 ? 2 : 1;
             p.stars[4] = Mathf.Max(p.stars[4], stars); p.bestScore[4] = Mathf.Max(p.bestScore[4], Session.Score);
-            Session.SaveProfile();
+            Record("win", stars); Session.SaveProfile();
             Audio.PlayMusic(Music.None); Audio.Play(Sfx.Victory);
             StartCoroutine(After(0.25f, () => ShowVictory(record, stars)));   // vừa kịp thấy nắp rương bật ra
         }
@@ -218,12 +224,13 @@ namespace PirateTreasure
         void GameOver()
         {
             SetState(GameState.GameOver);
+            Record("lose", 0);
             var p = Session.Profile; p.highScore = Mathf.Max(p.highScore, Session.Score); Session.SaveProfile();
             Audio.PlayMusic(Music.None); Audio.Play(Sfx.GameOver);
             ShowGameOver();
         }
 
-        public void ToMainMenu() { UnloadLevel(); ShowMainMenu(); }
+        public void ToMainMenu() { SaveUnfinished(); UnloadLevel(); ShowMainMenu(); }
 
         IEnumerator After(float s, Action a) { yield return new WaitForSecondsRealtime(s); a(); }
 

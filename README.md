@@ -8,7 +8,7 @@ Game hành động phiêu lưu 2D góc nhìn từ trên xuống, làm bằng Uni
 - 4 màn chơi: Đảo Hoang, Hang Bí Mật, Pháo Đài Cướp Biển, Đảo Đầu Lâu
 - 3 thuyền trưởng để chọn, 5 loại kẻ thù, trong đó có 2 boss
 - Chém kiếm, bắn súng, lăn né, ẩn thân trong cây, bản đồ lớn
-- Giao diện tiếng Anh và tiếng Việt, lưu tiến độ, bản web có điều khiển cảm ứng
+- Giao diện tiếng Anh và tiếng Việt, lưu tiến độ, lịch sử chơi, bản web có điều khiển cảm ứng
 
 ## Mở dự án
 1. Cài Unity **6000.5.9f1** (mẫu Universal 2D).

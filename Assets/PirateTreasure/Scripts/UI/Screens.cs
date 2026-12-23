@@ -89,12 +89,13 @@ namespace PirateTreasure
             Audio.PlayMusic(Music.Menu);
             UI.Background(screenRoot, "bg_menu");
             UI.Img(screenRoot, "UI/logo", 0, null, "Logo").rectTransform.Place(UI.TL, UI.TL, new Vector2(70, -40), new Vector2(720, 275));
-            string[] keys = { "continue", "new_game", "level_select", "change_captain", "how_to_play", "settings", "quit" };
+            string[] keys = { "continue", "new_game", "level_select", "change_captain", "history", "how_to_play", "settings", "quit" };
             Action[] acts = {
                 () => { Session.NewRun(Mathf.Clamp(Session.Profile.unlocked, 1, Session.LevelCount)); StartLevel(Session.Level); },
                 () => ShowCharacterSelect(true),
                 ShowLevelSelect,
                 () => ShowCharacterSelect(false, 1, true),
+                () => ShowHistory(),
                 () => ShowHowTo(ShowMainMenu),
                 () => ShowSettings(ShowMainMenu),
                 Quit };
@@ -103,8 +104,8 @@ namespace PirateTreasure
             {
                 if (keys[i] == "quit" && (TouchInput.Mobile || TouchInput.Web)) continue;   // điện thoại và trình duyệt không có nút thoát
                 if (i == 0 && Session.Profile.unlocked <= 1 && Session.Profile.bestScore[1] == 0) continue;   // chưa chơi lần nào thì ẩn Continue
-                UI.Btn(screenRoot, Loc.Get(keys[i]), i == 0 || (i == 1 && Session.Profile.unlocked <= 1), acts[i], UI.TL, UI.TL, new Vector2(150, y), new Vector2(480, 80), 32);
-                y -= 94;
+                UI.Btn(screenRoot, Loc.Get(keys[i]), i == 0 || (i == 1 && Session.Profile.unlocked <= 1), acts[i], UI.TL, UI.TL, new Vector2(150, y), new Vector2(480, 76), 32);
+                y -= 88;
             }
             // góc phải: tài khoản và kỷ lục
             var badge = UI.Panel(screenRoot, "panel_wood", UI.TR, UI.TR, new Vector2(-40, -36), new Vector2(520, 170)).transform;

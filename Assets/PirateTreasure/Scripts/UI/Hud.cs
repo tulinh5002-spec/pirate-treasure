@@ -194,7 +194,7 @@ namespace PirateTreasure
                 c.icon.rectTransform.localScale = Vector3.one * (t >= 0 && t < 1 ? 1 + 0.45f * Mathf.Sin(t * Mathf.PI) : 1);
             }
             questText.text = Quests();
-            swordCd.fillAmount = 1f - p.SwordReady01; gunCd.fillAmount = 1f - p.GunReady01;
+            swordCd.fillAmount = 1f - p.SwordReady01; gunCd.fillAmount = p.EnemyInGunRange ? 1f - p.GunReady01 : 1f;   // ô súng tối đi khi chưa có kẻ thù trong tầm
             // bản đồ nhỏ
             Vector2 size = miniMap.rect.size;
             playerDot.anchoredPosition = new Vector2(p.transform.position.x / lv.Size.x * size.x, p.transform.position.y / lv.Size.y * size.y);
