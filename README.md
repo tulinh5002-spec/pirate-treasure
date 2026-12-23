@@ -19,9 +19,9 @@ Game hành động phiêu lưu 2D góc nhìn từ trên xuống, làm bằng Uni
 ## Điều khiển
 | Hành động | Phím |
 |---|---|
-| Di chuyển / chạy nhanh | W A S D hoặc mũi tên / Shift |
+| Di chuyển / chạy nhanh | W A S D hoặc mũi tên / Shift (trên điện thoại: giữ nút chiếc ủng) |
 | Chém / bắn | Chuột trái hoặc Z / chuột phải hoặc C |
-| Lăn né (bản web: đẩy lùi kẻ địch) | Space hoặc X |
+| Lăn né (trên điện thoại là nút bàn tay, đẩy lùi kẻ địch), đúng lúc địch ra đòn thì được chém gấp đôi | Space hoặc X |
 | Nói chuyện, mở cổng, mở rương | E |
 | Uống thuốc / nạp đạn | Q / R |
 | Bản đồ lớn / tạm dừng | M / Esc |

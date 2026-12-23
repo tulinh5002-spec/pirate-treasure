@@ -8,27 +8,17 @@ namespace PirateTreasure
     {
         public string type, sheet, name;
         public int hp, damage, score;
-        public float patrolSpeed, chaseSpeed, detect, attackRange, cooldown, scale = 1f, patrolRadius = 2.5f, leash = 12f;
+        public float patrolSpeed, chaseSpeed, detect, attackRange, cooldown, scale = 1f, patrolRadius = 2.5f, leash = 12f, windup = 0.25f;   // windup: thời gian gồng đòn báo trước
         public bool contact;          // gây sát thương khi chạm (Crab)
         public Color tint = Color.white;
 
-        // Chỉ bản web: kẻ thù trâu hơn và đánh đau hơn. Bản máy tính giữ chỉ số gốc ở dưới.
-        const float WebHp = 1.5f, WebDamage = 1.3f;
-        public static int Hit(int dmg) => TouchInput.Web ? Mathf.RoundToInt(dmg * WebDamage) : dmg;
-
-        static EnemyDef()
-        {
-            if (!TouchInput.Web) return;
-            foreach (var d in All.Values) { d.hp = Mathf.RoundToInt(d.hp * WebHp); d.damage = Hit(d.damage); }
-        }
-
         public static readonly Dictionary<string, EnemyDef> All = new Dictionary<string, EnemyDef>
         {
-            {"pirate",    new EnemyDef{ type="pirate", sheet="enemy_pirate", name="Pirate", hp=40, damage=15, score=20, patrolSpeed=1.2f, chaseSpeed=2.2f, detect=5f, attackRange=0.85f, cooldown=1.0f }},
-            {"skeleton",  new EnemyDef{ type="skeleton", sheet="enemy_skeleton", name="Skeleton", hp=60, damage=15, score=30, patrolSpeed=0.7f, chaseSpeed=1.3f, detect=4.5f, attackRange=0.85f, cooldown=1.2f }},
-            {"crab",      new EnemyDef{ type="crab", sheet="enemy_crab", name="Crab Monster", hp=50, damage=20, score=40, patrolSpeed=1.6f, chaseSpeed=3.6f, detect=3.5f, attackRange=0.6f, cooldown=0.8f, contact=true, patrolRadius=1.5f, leash=5f }},
-            {"commander", new EnemyDef{ type="commander", sheet="miniboss_commander", name="Fort Commander", hp=200, damage=30, score=200, patrolSpeed=1.0f, chaseSpeed=2.0f, detect=8f, attackRange=1.0f, cooldown=1.1f, scale=1.3f, patrolRadius=1f, leash=20f }},
-            {"captain",   new EnemyDef{ type="captain", sheet="boss_captain", name="Captain Redbeard", hp=500, damage=35, score=500, patrolSpeed=1.3f, chaseSpeed=2.5f, detect=8f, attackRange=1.05f, cooldown=1.0f, scale=1.45f, patrolRadius=4f, leash=30f }},
+            {"pirate",    new EnemyDef{ type="pirate", sheet="enemy_pirate", name="Pirate", hp=60, damage=15, score=20, patrolSpeed=1.2f, chaseSpeed=2.2f, detect=5f, attackRange=0.85f, cooldown=1.0f }},
+            {"skeleton",  new EnemyDef{ type="skeleton", sheet="enemy_skeleton", name="Skeleton", hp=100, damage=22, windup=0.35f, score=30, patrolSpeed=0.7f, chaseSpeed=1.3f, detect=4.5f, attackRange=0.85f, cooldown=1.2f }},
+            {"crab",      new EnemyDef{ type="crab", sheet="enemy_crab", name="Crab Monster", hp=70, damage=20, score=40, patrolSpeed=1.6f, chaseSpeed=3.0f, detect=3.5f, attackRange=0.6f, cooldown=0.8f, contact=true, patrolRadius=1.5f, leash=5f }},
+            {"commander", new EnemyDef{ type="commander", sheet="miniboss_commander", name="Fort Commander", hp=450, damage=28, windup=0.5f, score=200, patrolSpeed=1.0f, chaseSpeed=2.0f, detect=8f, attackRange=1.0f, cooldown=1.1f, scale=1.3f, patrolRadius=1f, leash=20f }},
+            {"captain",   new EnemyDef{ type="captain", sheet="boss_captain", name="Captain Redbeard", hp=800, damage=30, windup=0.5f, score=500, patrolSpeed=1.3f, chaseSpeed=2.5f, detect=8f, attackRange=1.05f, cooldown=1.0f, scale=1.45f, patrolRadius=4f, leash=30f }},
         };
     }
 
@@ -53,6 +43,9 @@ namespace PirateTreasure
         float BodyR => 0.26f * Def.scale + 0.04f;
         float BodyY => 0.16f * Def.scale;
         bool acting;
+        // tầm nguy hiểm của đòn đang gồng / đang tung ra (0 = không đánh); người chơi lăn đúng lúc này thì được phản công
+        public float Threat { get; private set; }
+        float warnUntil, warnGap, stunUntil, flankUntil = -1f; Color warnColor;
         List<Vector2> path = new List<Vector2>();
         static readonly List<Enemy> alive = new List<Enemy>();
         public static IReadOnlyList<Enemy> Alive => alive;
@@ -61,7 +54,7 @@ namespace PirateTreasure
         {
             Def = def;
             rb = gameObject.AddComponent<Rigidbody2D>();
-            rb.gravityScale = 0; rb.freezeRotation = true; rb.mass = TouchInput.Web ? 100000f : 1f;   // bản web: người chơi không đẩy được kẻ thù
+            rb.gravityScale = 0; rb.freezeRotation = true; rb.mass = 100000f;   // người chơi đi vào không ủi được kẻ thù
             rb.interpolation = RigidbodyInterpolation2D.Interpolate;
             col = gameObject.AddComponent<CircleCollider2D>();
             ((CircleCollider2D)col).radius = 0.26f * def.scale; col.offset = new Vector2(0, 0.16f * def.scale);
@@ -80,7 +73,19 @@ namespace PirateTreasure
         void OnDestroy() { alive.Remove(this); }
 
         public void WaitForAmbush() { if (state != State.Dead) state = State.Waiting; }
-        public void Wake() { if (state == State.Waiting || state == State.Patrol || state == State.Return) { state = State.Chase; nextPath = 0; } }
+        public void Wake()
+        {
+            if (state != State.Waiting && state != State.Patrol && state != State.Return) return;
+            state = State.Chase; nextPath = 0; flankUntil = -1f;
+            // Pirate gọi đồng bọn đang tuần tra gần đó (chỉ một lượt, không lan ra cả màn)
+            if (Def.type != "pirate") return;
+            foreach (var o in alive)
+                if (o != null && o != this && o.Def.type == "pirate" && o.state == State.Patrol && Vector2.Distance(Feet, o.Feet) < 5f && LevelRuntime.Current.Visible(Feet, o.Feet))
+                { o.state = State.Chase; o.nextPath = 0; o.flankUntil = -1f; }
+        }
+
+        // nháy màu báo hiệu; bị chém trúng giữa chừng vẫn nháy tiếp để người chơi còn thấy mà né
+        void Warn(Color c, float time, float gap = 0f) { warnColor = c; warnGap = gap; warnUntil = Time.time + time; Health.Blink(c, time, gap); }
 
         PlayerController Player => LevelRuntime.Current != null ? LevelRuntime.Current.Player : null;
 
@@ -88,7 +93,8 @@ namespace PirateTreasure
         {
             if (Group != null) Group.WakeAll(); else Wake();
             Audio.Play(Sfx.EnemyHit);
-            if (Def.type == "captain" && !Phase2 && Health.Hp <= Def.hp / 2) StartPhase2();
+            if (Time.time < warnUntil) Health.Blink(warnColor, warnUntil - Time.time, warnGap);
+            if (IsBoss && !Phase2 && Health.Hp <= Def.hp / 2) StartPhase2();
         }
 
         void StartPhase2()
@@ -102,7 +108,7 @@ namespace PirateTreasure
 
         void OnDied()
         {
-            state = State.Dead; StopAllCoroutines(); acting = false;
+            state = State.Dead; StopAllCoroutines(); acting = false; Threat = 0; warnUntil = 0;
             rb.linearVelocity = Vector2.zero; rb.simulated = false; col.enabled = false;
             body.PlayOnce(Anim.Hurt, 9f, null, true);
             Audio.Play(IsBoss ? Sfx.BossDie : Sfx.EnemyDie);
@@ -149,7 +155,9 @@ namespace PirateTreasure
                     if (!Sees || (!IsBoss && (d > Def.detect + 4f || distHome > Def.leash))) { state = State.Return; nextPath = 0; break; }
                     if (Def.type == "captain") { if (BossActions(d)) return; }
                     if (Def.type == "commander" && Time.time > nextDash && d > 2f && d < 7f) { StartCoroutine(Dash()); return; }
-                    if (d <= Def.attackRange + 0.15f) { state = State.Attack; break; }
+                    if (Def.type == "crab" && Time.time > nextDash && d > 1.2f && d < 4.5f && LevelRuntime.Current.FitsLine(Feet, Player.transform.position, BodyR, BodyY)) { StartCoroutine(Charge()); return; }
+                    if (d <= Def.attackRange + 0.15f) { state = State.Attack; flankUntil = -1f; break; }
+                    if (Def.type == "pirate" && FlankPoint(d, out var flank)) { Follow(flank, Def.chaseSpeed * 1.25f); break; }
                     Follow(Player.transform.position, Phase2 ? 3.3f : Def.chaseSpeed);
                     if (Def.contact && d < 0.7f) Player.Health.TakeDamage(Def.damage);
                     break;
@@ -199,14 +207,85 @@ namespace PirateTreasure
             else stuckTimer = 0;
         }
 
-        // bị hất lùi: ngắt đòn đang gồng, văng ra một đoạn; Boss chỉ lùi nhẹ và không bị ngắt đòn
+        // bị nút ĐẨY hất lùi: ngắt đòn đang gồng, văng ra một đoạn; Boss chỉ lùi nhẹ và không bị ngắt đòn
         public void Knock(Vector2 dir)
         {
             if (state == State.Dead) return;
-            if (!IsBoss) { StopAllCoroutines(); acting = false; nextAttack = Mathf.Max(nextAttack, Time.time + 0.7f); }
+            if (!IsBoss) Interrupt(0.7f);
             if (Group != null) Group.WakeAll(); else Wake();
             knockVel = dir * (IsBoss ? 4f : 10f); knockUntil = Time.time + (IsBoss ? 0.15f : 0.25f);
             Health.Blink(new Color(0.75f, 0.9f, 1f), 0.2f);
+        }
+
+        // nhát chém thứ 3 của chuỗi làm địch khựng lại; Skeleton và Boss thì không
+        public void Stagger(Vector2 dir)
+        {
+            if (state == State.Dead || IsBoss || Def.type == "skeleton") return;
+            Interrupt(0.5f);
+            knockVel = dir.normalized * 4f; knockUntil = Time.time + 0.15f;
+        }
+
+        void Interrupt(float delay)
+        {
+            nextAttack = Mathf.Max(nextAttack, Time.time + delay);
+            if (Time.time < stunUntil) return;   // đang choáng thì để choáng cho hết
+            StopAllCoroutines(); acting = false; Threat = 0; warnUntil = 0;
+        }
+
+        // Nhiều Pirate cùng đuổi: tên đầu đánh thẳng, các tên sau vòng sang trái, phải, sau lưng.
+        bool FlankPoint(float d, out Vector2 point)
+        {
+            point = Vector2.zero;
+            if (d > 4f) { flankUntil = -1f; return false; }
+            Vector2 pl = Player.transform.position; Enemy leader = null; int rank = 0;
+            foreach (var o in alive)
+            {
+                if (o == this) break;
+                if (o == null || o.Def.type != "pirate" || !o.IsAwake || Vector2.Distance(o.Feet, pl) > 5f) continue;
+                if (leader == null) leader = o;
+                rank++;
+            }
+            if (rank == 0) return false;
+            if (flankUntil < 0) flankUntil = Time.time + 2.5f;   // vòng quá lâu thì đánh thẳng luôn
+            if (Time.time > flankUntil) return false;
+            float want = rank % 3 == 1 ? 110f : rank % 3 == 2 ? -110f : 180f;
+            Vector2 mine = Feet - pl, lead = leader.Feet - pl;
+            float turn = Mathf.DeltaAngle(Vector2.SignedAngle(Vector2.right, mine), Vector2.SignedAngle(Vector2.right, lead) + want);
+            if (Mathf.Abs(turn) < 30f) return false;             // đã tới sườn: lao vào
+            point = pl + (Vector2)(Quaternion.Euler(0, 0, Mathf.Clamp(turn, -45f, 45f)) * mine.normalized) * 1.9f;
+            return LevelRuntime.Current.Fits(point, BodyR, BodyY);
+        }
+
+        // Crab: gồng rồi lao thẳng; trượt hoặc đâm vào tường thì choáng 1 giây
+        IEnumerator Charge()
+        {
+            acting = true; nextDash = Time.time + 3.5f; Threat = 5f;
+            Vector2 dir = ((Vector2)Player.transform.position - Feet).normalized;
+            body.SetDirection(dir); body.SetMoving(false); rb.linearVelocity = Vector2.zero;
+            Warn(new Color(1f, 0.5f, 0.3f), 0.45f, 0.06f);
+            yield return new WaitForSeconds(0.45f);
+            float end = Time.time + 0.6f; bool hit = false;
+            body.SetMoving(true, 2.5f);
+            while (Time.time < end && !hit)
+            {
+                if (!LevelRuntime.Current.Fits(Feet + dir * 0.3f, BodyR, BodyY)) break;
+                rb.linearVelocity = dir * 8f;
+                if (PlayerAlive && DistToPlayer < 0.75f)
+                {
+                    hit = Player.Health.TakeDamage(Def.damage);
+                    if (!hit && !Player.Rolling) break;   // người chơi đang bất tử: dừng lại, không húc đẩy đi
+                }
+                yield return new WaitForFixedUpdate();
+            }
+            rb.linearVelocity = Vector2.zero; body.SetMoving(false); Threat = 0;
+            if (hit) yield return new WaitForSeconds(0.3f);
+            else
+            {
+                stunUntil = Time.time + 1f;
+                Warn(new Color(0.55f, 0.6f, 0.75f), 1f, 0.12f);
+                yield return new WaitForSeconds(1f);
+            }
+            acting = false;
         }
 
         // không nhúc nhích được: lùi về ô trống gần nhất rồi tìm đường lại
@@ -255,45 +334,51 @@ namespace PirateTreasure
 
         IEnumerator Attack()
         {
-            acting = true; rb.linearVelocity = Vector2.zero; body.SetMoving(false);
+            acting = true; rb.linearVelocity = Vector2.zero; body.SetMoving(false); Threat = Def.attackRange + 1f;
             body.SetDirection(Player.transform.position - transform.position);
-            Health.Blink(new Color(1f, 0.9f, 0.35f), 0.25f);   // gồng đòn: báo hiệu cho người chơi né
-            yield return new WaitForSeconds(0.25f);
+            float quick = Phase2 ? 0.7f : 1f;   // Boss còn nửa máu thì ra đòn nhanh hơn
+            Warn(new Color(1f, 0.9f, 0.35f), Def.windup * quick);   // gồng đòn: báo hiệu cho người chơi né
+            yield return new WaitForSeconds(Def.windup * quick);
             if (state == State.Dead) yield break;
             body.PlayOnce(Anim.Slash, 16f);
             Audio.Play(Sfx.EnemySlash);
             yield return new WaitForSeconds(0.15f);
             if (state != State.Dead && PlayerAlive && DistToPlayer <= Def.attackRange + 0.45f) Player.Health.TakeDamage(Def.damage);
-            nextAttack = Time.time + Def.cooldown;
+            Threat = 0; nextAttack = Time.time + Def.cooldown * quick;
             yield return new WaitForSeconds(0.25f);
             acting = false;
         }
 
-        // Mini Boss: lao tới một đoạn dài
+        // Mini Boss: lao tới một đoạn dài; còn nửa máu thì lao 2 lần liên tiếp
         IEnumerator Dash()
         {
-            acting = true; nextDash = Time.time + 4f;
-            Vector2 dir = ((Vector2)Player.transform.position - Feet).normalized;
-            body.SetDirection(dir); rb.linearVelocity = Vector2.zero;
-            Health.Blink(new Color(1f, 0.5f, 0.3f), 0.45f, 0.05f);
-            yield return new WaitForSeconds(0.45f);
-            float end = Time.time + 0.35f; bool hit = false;
-            body.PlayOnce(Anim.Slash, 18f);
-            while (Time.time < end && state != State.Dead)
+            acting = true; nextDash = Time.time + 4f; Threat = 5f;
+            int times = Phase2 ? 2 : 1;
+            for (int i = 0; i < times && PlayerAlive; i++)
             {
-                rb.linearVelocity = dir * 7f;
-                if (!hit && PlayerAlive && DistToPlayer < 1.1f) { hit = Player.Health.TakeDamage(Def.damage); }
-                yield return new WaitForFixedUpdate();
+                float warn = i == 0 ? 0.45f : 0.3f;
+                Vector2 dir = ((Vector2)Player.transform.position - Feet).normalized;
+                body.SetDirection(dir); rb.linearVelocity = Vector2.zero;
+                Warn(new Color(1f, 0.5f, 0.3f), warn, 0.05f);
+                yield return new WaitForSeconds(warn);
+                float end = Time.time + 0.35f; bool hit = false;
+                body.PlayOnce(Anim.Slash, 18f);
+                while (Time.time < end && state != State.Dead)
+                {
+                    rb.linearVelocity = dir * 7f;
+                    if (!hit && PlayerAlive && DistToPlayer < 1.1f) { hit = Player.Health.TakeDamage(Def.damage); }
+                    yield return new WaitForFixedUpdate();
+                }
+                rb.linearVelocity = Vector2.zero;
             }
-            rb.linearVelocity = Vector2.zero;
+            Threat = 0;
             yield return new WaitForSeconds(0.4f);
             acting = false;
         }
 
-        // Boss: giai đoạn 2 bắn loạt đạn và gọi tiếp viện
+        // Boss: bắn loạt đạn ngay từ đầu; giai đoạn 2 bắn dồn dập hơn và gọi tiếp viện
         bool BossActions(float d)
         {
-            // giai đoạn 1 thỉnh thoảng bắn một viên; giai đoạn 2 bắn loạt 3 viên và gọi lính; còn 1/4 máu thì bắn 5 viên, nhanh hơn
             if (Phase2 && Time.time > nextSummon) { nextSummon = Time.time + 9f; LevelRuntime.Current.SummonPirates(transform.position, 3, 6); }
             if (Time.time > nextVolley && d > 1.6f && d < 9f && LevelRuntime.Current.Visible(Feet, Player.transform.position)) { StartCoroutine(Volley()); return true; }
             return false;
@@ -301,20 +386,22 @@ namespace PirateTreasure
 
         IEnumerator Volley()
         {
-            bool rage = Health.Hp <= Health.Max / 4; int side = rage ? 2 : Phase2 ? 1 : 0;
-            acting = true; nextVolley = Time.time + (rage ? 1.2f : Phase2 ? 1.6f : 3.5f); rb.linearVelocity = Vector2.zero;
+            // giai đoạn 1 bắn 3 viên, thưa; giai đoạn 2 bắn dồn dập hơn và gọi lính; còn 1/4 máu thì bắn 5 viên
+            bool rage = Health.Hp <= Health.Max / 4; int side = rage ? 2 : 1;
+            acting = true; nextVolley = Time.time + (rage ? 1.2f : Phase2 ? 1.6f : 3f); Threat = 9f; rb.linearVelocity = Vector2.zero;
             Vector2 dir = ((Vector2)Player.transform.position - Feet).normalized;
             body.SetDirection(dir);
-            Health.Blink(new Color(1f, 0.4f, 0.4f), 0.3f);
-            yield return new WaitForSeconds(0.3f);
+            float warn = Phase2 ? 0.3f : 0.5f;
+            Warn(new Color(1f, 0.4f, 0.4f), warn);
+            yield return new WaitForSeconds(warn);
             if (state == State.Dead) yield break;
             body.PlayOnce(Anim.Shoot, 40f);
             Audio.Play(Sfx.Gun);
             Vector2 from = Feet + Vector2.up * 0.9f;
             for (int i = -side; i <= side; i++)
-                Bullet.Fire(from + dir * 0.6f, Quaternion.Euler(0, 0, 15f * i) * dir, 7f, EnemyDef.Hit(22), Team.Enemy, 12f);
+                Bullet.Fire(from + dir * 0.6f, Quaternion.Euler(0, 0, 15f * i) * dir, 7f, 22, Team.Enemy, 12f);
             yield return new WaitForSeconds(0.3f);
-            acting = false;
+            Threat = 0; acting = false;
         }
     }
 

@@ -226,7 +226,9 @@ namespace PirateTreasure
         {
             SetState(GameState.GameOver);
             Record("lose", 0);
-            var p = Session.Profile; p.highScore = Mathf.Max(p.highScore, Session.Score); Session.SaveProfile();
+            var p = Session.Profile; p.highScore = Mathf.Max(p.highScore, Session.Score);
+            p.unlocked = 1;   // hết mạng: khóa lại các màn sau, phải chơi lại từ màn 1 (điểm cao, sao, vàng và lịch sử vẫn giữ)
+            Session.SaveProfile();
             Audio.PlayMusic(Music.None); Audio.Play(Sfx.GameOver);
             ShowGameOver();
         }

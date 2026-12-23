@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace PirateTreasure
 {
-    // Giao diện khi đang chơi: máu + tim (trái trên), điểm/xu/vật phẩm nhiệm vụ (phải trên), danh sách nhiệm vụ,
+    // Giao diện khi đang chơi: máu + thể lực + tim (trái trên), điểm/xu/vật phẩm nhiệm vụ (phải trên), danh sách nhiệm vụ,
     // ô vũ khí (trái dưới), bản đồ nhỏ (phải dưới), thanh máu Boss, gợi ý [E], thông báo.
     public class Hud
     {
@@ -12,7 +12,7 @@ namespace PirateTreasure
         RectTransform hpFill, hpTrail; Text hpText; Image[] hearts;
         class Counter { public Image icon; public Text text; public string type; public float pulse = -9; public string last; }
         readonly List<Counter> counters = new List<Counter>();
-        Text questText, ammoText, potionText; GameObject potionSlot; Image swordCd, gunCd;
+        Text questText, ammoText, potionText; GameObject potionSlot; Image swordCd, gunCd, staminaFill;
         RectTransform miniMap, playerDot; readonly List<RectTransform> enemyDots = new List<RectTransform>(); RectTransform gateDot;
         RectTransform bossBar; RectTransform bossFill; Text bossName;
         Text prompt; Text toast; float toastUntil;
@@ -42,9 +42,13 @@ namespace PirateTreasure
             hpTrail = UI.Img(back.transform, null, 0, new Color(1f, 0.85f, 0.4f), "Trail").rectTransform; hpTrail.Fill();
             var f = UI.Img(back.transform, null, 0, UI.Green, "Fill"); hpFill = f.rectTransform; hpFill.Fill();
             hpText = UI.Label(frame.transform, "", 24, Color.white, UI.C, UI.C, Vector2.zero, new Vector2(400, 40));
+            // thanh thể lực mỏng ngay dưới thanh máu
+            var sta = UI.Img(root, null, 0, new Color(0.12f, 0.06f, 0.04f), "Stamina"); sta.rectTransform.Place(UI.TL, UI.TL, new Vector2(172, -86), new Vector2(412, 18));
+            var staIn = UI.Rect("In", sta.transform).Fill(3);
+            staminaFill = UI.Img(staIn, null, 0, UI.Gold, "Fill"); staminaFill.rectTransform.Fill();
             hearts = new Image[Mathf.Max(Session.StartLives, Session.Lives)];
-            for (int i = 0; i < hearts.Length; i++) hearts[i] = UI.Icon(root, "heart", UI.TL, UI.TL, new Vector2(170 + i * 54, -92), 48);
-            UI.Label(root, Session.Character.name, 24, UI.Cream, UI.TL, UI.TL, new Vector2(178 + hearts.Length * 54, -94), new Vector2(260, 44), TextAnchor.MiddleLeft);
+            for (int i = 0; i < hearts.Length; i++) hearts[i] = UI.Icon(root, "heart", UI.TL, UI.TL, new Vector2(170 + i * 54, -108), 48);
+            UI.Label(root, Session.Character.name, 24, UI.Cream, UI.TL, UI.TL, new Vector2(178 + hearts.Length * 54, -110), new Vector2(260, 44), TextAnchor.MiddleLeft);
         }
 
         void BuildTopRight()
@@ -94,6 +98,7 @@ namespace PirateTreasure
             ammoText = UI.Label(gunCd.transform.parent, "", 24, UI.Cream, UI.TR, UI.TR, new Vector2(-6, -4), new Vector2(90, 30), TextAnchor.UpperRight);
             potionText = UI.Label(potion, "", 26, UI.Cream, UI.TR, UI.TR, new Vector2(-8, -4), new Vector2(60, 32), TextAnchor.UpperRight); potionSlot = potion.gameObject;
         }
+
 
         void BuildMiniMap()
         {
@@ -204,9 +209,11 @@ namespace PirateTreasure
                 c.icon.rectTransform.localScale = Vector3.one * (t >= 0 && t < 1 ? 1 + 0.45f * Mathf.Sin(t * Mathf.PI) : 1);
             }
             questText.text = Quests();
-            swordCd.fillAmount = 1f - p.SwordReady01; ammoText.text = p.Reloading ? Loc.Get("reloading") : p.Ammo + "/" + PlayerController.Magazine; ammoText.color = p.Reloading ? UI.Gold : UI.Cream;
+            swordCd.fillAmount = 1f - p.SwordReady01; ammoText.text = p.Reloading ? Loc.Get("reloading") : p.Ammo + "/" + PlayerController.Magazine; ammoText.color = p.Reloading ? UI.Gold : p.Ammo <= 1 ? UI.Red : UI.Cream;
             int potions = Session.Profile.bag.potion; potionText.text = "x" + potions; potionSlot.SetActive(potions > 0);
             gunCd.fillAmount = p.Reloading ? 1f - p.Reload01 : p.EnemyInGunRange ? 1f - p.GunReady01 : 1f;   // ô súng tối đi khi chưa có kẻ thù trong tầm
+            swordCd.transform.parent.GetComponent<Image>().color = p.CounterReady ? UI.Gold : Color.white;   // ô kiếm vàng = được phản công
+            Width(staminaFill.rectTransform, p.Stamina01); staminaFill.color = p.Tired ? UI.Red : UI.Gold; TouchInput.ShowStamina(p.CanPush, p.CanRun);
             // bản đồ nhỏ
             Vector2 size = miniMap.rect.size;
             playerDot.anchoredPosition = new Vector2(p.transform.position.x / lv.Size.x * size.x, p.transform.position.y / lv.Size.y * size.y);

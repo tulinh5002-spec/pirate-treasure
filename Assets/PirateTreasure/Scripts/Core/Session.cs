@@ -59,21 +59,20 @@ namespace PirateTreasure
             new CharacterDef{ id="player_anna", name="Red Anna", desc_en="Fast and agile", desc_vi="Nhanh nhẹn", speed=3.8f, sword=16, gun=12, gunCooldown=0.45f },
             new CharacterDef{ id="player_barbos", name="Old Barbos", desc_en="Slow but strong", desc_vi="Chậm mà khỏe", speed=2.8f, sword=26, gun=8, gunCooldown=0.7f },
         };
-        // Chỉ bản web: nhân vật đi chậm hơn và đánh mạnh hơn. Bản máy tính giữ chỉ số gốc ở trên.
-        const float WebSpeed = 0.7f, WebDamage = 1.5f;
-        public static float DamageScale => TouchInput.Web ? WebDamage : 1f;
-
-        static Session()
+        // Mục đầu luôn là độ phân giải thật của màn hình máy, sau đó là các cỡ nhỏ hơn
+        static Vector2Int[] resolutions;
+        public static Vector2Int[] Resolutions
         {
-            if (!TouchInput.Web) return;
-            foreach (var c in Characters)
+            get
             {
-                c.speed *= WebSpeed;
-                c.sword = Mathf.RoundToInt(c.sword * WebDamage); c.gun = Mathf.RoundToInt(c.gun * WebDamage);
+                if (resolutions != null) return resolutions;
+                var native = new Vector2Int(Display.main.systemWidth, Display.main.systemHeight);
+                var list = new System.Collections.Generic.List<Vector2Int> { native };
+                foreach (var r in new[] { new Vector2Int(1920, 1080), new Vector2Int(1600, 900), new Vector2Int(1280, 720) })
+                    if (r.x < native.x && r.y < native.y) list.Add(r);
+                return resolutions = list.ToArray();
             }
         }
-
-        public static readonly Vector2Int[] Resolutions = { new Vector2Int(1920, 1080), new Vector2Int(1600, 900), new Vector2Int(1280, 720) };
         public const int StartLives = 3;
         public const int LevelCount = 4;
 
@@ -136,6 +135,7 @@ namespace PirateTreasure
         {
             string s = PlayerPrefs.GetString("pt_settings", "");
             if (!string.IsNullOrEmpty(s)) { try { JsonUtility.FromJsonOverwrite(s, Settings); } catch { } }
+            Settings.resolution = Mathf.Clamp(Settings.resolution, 0, Resolutions.Length - 1);
         }
 
         public static void SaveSettings()
@@ -222,9 +222,11 @@ namespace PirateTreasure
         public static void ApplyDisplay()
         {
             if (TouchInput.Mobile || TouchInput.Web) return;   // điện thoại và trình duyệt tự quyết định kích thước
-            var r = Resolutions[Mathf.Clamp(Settings.resolution, 0, Resolutions.Length - 1)];
 #if !UNITY_EDITOR
-            Screen.SetResolution(r.x, r.y, Settings.fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed);
+            Vector2 r = Resolutions[Mathf.Clamp(Settings.resolution, 0, Resolutions.Length - 1)];
+            // chế độ cửa sổ: thu lại để thanh tiêu đề và taskbar không che mất game
+            if (!Settings.fullscreen) r *= Mathf.Min(1f, 0.88f * Resolutions[0].x / r.x, 0.88f * Resolutions[0].y / r.y);
+            Screen.SetResolution(Mathf.RoundToInt(r.x), Mathf.RoundToInt(r.y), Settings.fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed);
 #endif
         }
     }

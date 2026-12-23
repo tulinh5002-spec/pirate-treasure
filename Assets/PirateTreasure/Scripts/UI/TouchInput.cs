@@ -10,7 +10,7 @@ namespace PirateTreasure
     {
         public static bool ForceMobile;   // bật để thử giao diện điện thoại trên máy tính
         public static bool Mobile => ForceMobile || UnityEngine.Device.Application.isMobilePlatform;
-        public static bool ForceWeb;      // bật để thử luật của bản web trong Unity
+        public static bool ForceWeb;      // bật để thử giao diện của bản web trong Unity
         public static bool Web => ForceWeb || Application.platform == RuntimePlatform.WebGLPlayer;
 
         // iPad mở bằng Safari tự nhận là máy tính: thấy có chạm màn hình thì chuyển sang giao diện cảm ứng
@@ -20,10 +20,11 @@ namespace PirateTreasure
         }
 
         public static TouchStick Stick;
-        public static TouchButton Sword, Gun, Roll, Use, Potion;
+        public static TouchButton Sword, Gun, Shove, Run, Use, Potion;
+        static Image shoveOff, runOff;   // lớp tối phủ lên nút khi không đủ thể lực
 
         public static Vector2 Move => Stick != null ? Stick.Value : Vector2.zero;
-        public static bool Sprint => Stick != null && Stick.Raw > 0.92f;
+        public static bool Sprint => Held(Run);   // giữ nút CHẠY
         public static bool Tapped => Pointer.current != null && Pointer.current.press.wasPressedThisFrame;
         public static bool Held(TouchButton b) => b != null && b.IsHeld;
         public static bool Take(TouchButton b) => b != null && b.TakePress();
@@ -31,7 +32,7 @@ namespace PirateTreasure
         public static void Clear()
         {
             if (Stick != null) Stick.Release();
-            foreach (var b in new[] { Sword, Gun, Roll, Use, Potion }) if (b != null) b.Release();
+            foreach (var b in new[] { Sword, Gun, Shove, Run, Use, Potion }) if (b != null) b.Release();
         }
 
         // chừa tai thỏ và thanh vuốt của iPhone
@@ -57,9 +58,17 @@ namespace PirateTreasure
         {
             Sword = Make(root, "sword", null, new Vector2(-36, 36), 200, out swordCd);
             Gun = Make(root, "pistol", null, new Vector2(-260, 36), 168, out gunCd);
-            Roll = Make(root, null, Loc.Get(Web ? "push" : "roll"), new Vector2(-52, 262), 150, out _);
-            Use = Make(root, null, Loc.Get("use"), new Vector2(-226, 230), 168, out _); Use.gameObject.SetActive(false);
+            Shove = Make(root, "push", null, new Vector2(-36, 254), 116, out shoveOff);
+            Run = Make(root, "run", null, new Vector2(-172, 254), 116, out runOff);
+            foreach (var b in new[] { Shove, Run }) b.GetComponent<Image>().raycastPadding = Vector4.one * -9;   // icon nhỏ nhưng vùng bấm rộng hơn một chút
+            Use = Make(root, null, Loc.Get("use"), new Vector2(-306, 230), 168, out _); Use.gameObject.SetActive(false);
             Potion = Make(root, "potion", null, new Vector2(-452, 36), 140, out var pcd); pcd.enabled = false;
+        }
+
+        public static void ShowStamina(bool canPush, bool canRun)
+        {
+            if (shoveOff != null) shoveOff.fillAmount = canPush ? 0f : 1f;
+            if (runOff != null) runOff.fillAmount = canRun ? 0f : 1f;
         }
 
         public static void ShowUse(bool on) { if (Use != null && Use.gameObject.activeSelf != on) { Use.gameObject.SetActive(on); Use.Release(); } }
@@ -83,7 +92,6 @@ namespace PirateTreasure
         const float Reach = 105f, Dead = 0.18f;
         public RectTransform Ring, Knob;
         public Vector2 Value { get; private set; }
-        public float Raw { get; private set; }
         Vector2 center; int finger = int.MinValue;
 
         Vector2 Local(PointerEventData e)
@@ -102,9 +110,9 @@ namespace PirateTreasure
         public void OnDrag(PointerEventData e)
         {
             if (e.pointerId != finger) return;
-            var d = Vector2.ClampMagnitude((Local(e) - center) / Reach, 1f);
-            Knob.anchoredPosition = d * Reach; Raw = d.magnitude;
-            Value = Raw < Dead ? Vector2.zero : d.normalized;
+            var pull = (Local(e) - center) / Reach; var d = Vector2.ClampMagnitude(pull, 1f);
+            Knob.anchoredPosition = d * Reach;
+            Value = pull.magnitude < Dead ? Vector2.zero : d.normalized;
         }
 
         public void OnPointerUp(PointerEventData e) { if (e.pointerId == finger) Release(); }
@@ -112,7 +120,7 @@ namespace PirateTreasure
 
         public void Release()
         {
-            finger = int.MinValue; Value = Vector2.zero; Raw = 0;
+            finger = int.MinValue; Value = Vector2.zero;
             if (Knob != null) Knob.anchoredPosition = Vector2.zero;
             if (Ring != null) Ring.anchoredPosition = Home;
         }

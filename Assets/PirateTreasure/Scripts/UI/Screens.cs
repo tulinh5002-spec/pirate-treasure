@@ -167,7 +167,7 @@ namespace PirateTreasure
                 var c = Session.Characters[sel];
                 anim.sheet = c.id; preview.sprite = CharacterSprite.Portrait(c.id);
                 nameT.text = c.name; descT.text = Loc.Pick(c.desc_en, c.desc_vi);
-                float[] v = { c.speed / 4f, c.sword / (28f * Session.DamageScale), c.gun / (13f * Session.DamageScale) }; string[] txt = { c.speed.ToString("0.0"), c.sword.ToString(), c.gun.ToString() };
+                float[] v = { c.speed / 4f, c.sword / 28f, c.gun / 13f }; string[] txt = { c.speed.ToString("0.0"), c.sword.ToString(), c.gun.ToString() };
                 for (int i = 0; i < 3; i++) { bars[i].anchorMax = new Vector2(Mathf.Clamp01(v[i]), 1); vals[i].text = txt[i]; }
                 for (int i = 0; i < cards.Count; i++) cards[i].sprite = Res.Sprite(i == sel ? "UI/slot_sel" : "UI/slot", 100f, null, 12);
             };
@@ -271,10 +271,10 @@ namespace PirateTreasure
             if (tab == 0)
             {
                 string[,] rows = {
-                    { "W A S D  /  ARROW KEYS", "controls_move" }, { "SHIFT", "controls_sprint" }, { "SPACE  /  X", TouchInput.Web ? "controls_push" : "controls_dodge" },
+                    { "W A S D  /  ARROW KEYS", "controls_move" }, { "SHIFT", "controls_sprint" }, { "SPACE  /  X", "controls_dodge" },
                     { "LEFT CLICK  /  Z", "controls_sword" }, { "RIGHT CLICK  /  C", "controls_gun" }, { "E", "controls_interact" }, { "Q  /  R", "controls_potion" }, { "M", "controls_map" }, { "ESC  /  P", "controls_pause" } };
                 if (TouchInput.Mobile) rows = new[,] {
-                    { Loc.Get("touch_stick"), "controls_move" }, { Loc.Get("touch_push"), "controls_sprint" }, { Loc.Get(TouchInput.Web ? "touch_shove" : "touch_roll"), TouchInput.Web ? "controls_push" : "controls_dodge" },
+                    { Loc.Get("touch_stick"), "controls_move" }, { Loc.Get("touch_run"), "controls_sprint" }, { Loc.Get("touch_shove"), "controls_push" },
                     { Loc.Get("touch_sword"), "controls_sword" }, { Loc.Get("touch_gun"), "controls_gun" }, { Loc.Get("touch_use"), "controls_interact" }, { Loc.Get("touch_potion"), "controls_drink" }, { Loc.Get("touch_map"), "controls_map" } };
                 for (int i = 0; i < rows.GetLength(0); i++)
                 {
@@ -303,11 +303,16 @@ namespace PirateTreasure
                                        "Nhặt xu +10\nHạ Pirate +20\nHạ Skeleton +30\nHạ Crab Monster +40\nHạ Mini Boss +200\nHạ Pirate Captain +500\nKho báu +100\nQua màn +100");
                 string minus = Loc.Pick("Hit by an enemy -10\nStep on spikes -20\nFall into a pit or lava -30\nLose a life -50",
                                         "Bị đánh trúng -10\nDẫm bẫy gai -20\nRơi xuống vực / dung nham -30\nMất 1 mạng -50");
-                string lives = Loc.Pick("You have 3 lives and 100 HP. When HP reaches 0 or you fall, you lose a life and respawn at the last checkpoint flag. No lives left = GAME OVER.",
-                                        "Bạn có 3 mạng, mỗi mạng 100 HP. Hết máu hoặc rơi xuống vực sẽ mất 1 mạng và hồi sinh ở lá cờ checkpoint gần nhất. Hết mạng = GAME OVER.");
+                string lives = Loc.Pick("You have 3 lives and 100 HP. When HP reaches 0 or you fall, you lose a life and respawn at the last checkpoint flag. No lives left = GAME OVER, start again from level 1.",
+                                        "Bạn có 3 mạng, mỗi mạng 100 HP. Hết máu hoặc rơi xuống vực sẽ mất 1 mạng và hồi sinh ở lá cờ checkpoint gần nhất. Hết mạng = GAME OVER, phải chơi lại từ màn 1.");
+                lives += "\n" + (TouchInput.Mobile ? Loc.Pick("Sprinting and pushing use stamina (yellow bar).", "Chạy nhanh và đẩy tốn thể lực (thanh vàng).")
+                    : Loc.Pick("Sprinting and rolling use stamina (yellow bar).", "Chạy nhanh và lăn né tốn thể lực (thanh vàng)."))
+                    + Loc.Pick(" The pistol holds 6 bullets and only fires when an enemy is close.", " Súng có 6 viên, chỉ bắn được khi địch ở gần.")
+                    + (TouchInput.Mobile ? Loc.Pick(" Push right as an enemy attacks: your next slash deals double damage.", " Đẩy đúng lúc địch ra đòn: nhát chém kế tiếp mạnh gấp đôi.")
+                    : Loc.Pick(" Roll right as an enemy attacks: your next slash deals double damage.", " Lăn đúng lúc địch ra đòn: nhát chém kế tiếp mạnh gấp đôi."));
                 UI.Label(area, "<color=#2e7d32>" + plus + "</color>", 32, UI.Ink, UI.TL, UI.TL, new Vector2(60, 0), new Vector2(560, 420), TextAnchor.UpperLeft, false, false);
                 UI.Label(area, "<color=#b71c1c>" + minus + "</color>", 32, UI.Ink, UI.TL, UI.TL, new Vector2(640, 0), new Vector2(820, 220), TextAnchor.UpperLeft, false, false);
-                UI.Label(area, lives, 30, UI.Ink, UI.TL, UI.TL, new Vector2(640, -240), new Vector2(820, 320), TextAnchor.UpperLeft, false, false);
+                UI.Label(area, lives, 26, UI.Ink, UI.TL, UI.TL, new Vector2(640, -240), new Vector2(820, 320), TextAnchor.UpperLeft, false, false);
             }
             UI.Btn(p, Loc.Get("back"), false, back, UI.B, UI.B, new Vector2(0, 26), new Vector2(320, 76));
         }
@@ -503,7 +508,7 @@ namespace PirateTreasure
             var card = UI.Panel(screenRoot, "panel_wood", UI.C, UI.C, new Vector2(0, -60), new Vector2(700, 240)).transform;
             UI.Label(card, Loc.Get("score") + ": " + Session.Score + "\n" + Loc.Get("level_reached") + ": " + Session.Level + "\n" + Loc.Get("high_score") + ": " + Session.Profile.highScore, 36, UI.Cream, UI.C, UI.C, Vector2.zero, new Vector2(640, 220));
             for (int i = 0; i < 3; i++) UI.Icon(screenRoot, "heart_empty", UI.C, UI.C, new Vector2(-90 + i * 90, -230), 70);
-            UI.Btn(screenRoot, Loc.Get("restart"), true, RestartLevel, UI.C, UI.C, new Vector2(-200, -360), new Vector2(360, 90), 34);
+            UI.Btn(screenRoot, Loc.Get("restart_lv1"), true, () => { Session.NewRun(1); StartLevel(1); }, UI.C, UI.C, new Vector2(-200, -360), new Vector2(360, 90), 26);
             UI.Btn(screenRoot, Loc.Get("main_menu"), false, ShowMainMenu, UI.C, UI.C, new Vector2(200, -360), new Vector2(360, 90), 30);
         }
 
